@@ -1,0 +1,858 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Three.js Anatomy Boilerplate</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      overflow: hidden;
+      background-color: #1a1a1a;
+      color: #e0e0e0;
+      display: flex;
+      height: 100vh;
+    }
+    #sidebar {
+      width: 345px;
+      background: #252526;
+      border-right: 1px solid #3c3c3c;
+      display: flex;
+      flex-direction: column;
+      z-index: 10;
+      overflow-y: auto;
+    }
+    #viewport {
+      flex: 1;
+      height: 100%;
+      position: relative;
+    }
+    .section {
+      padding: 16px;
+      border-bottom: 1px solid #3c3c3c;
+    }
+    h3 {
+      font-size: 13px;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      margin-bottom: 12px;
+      color: #3b99fc;
+    }
+    h4 {
+      font-size: 11px;
+      text-transform: uppercase;
+      color: #888;
+      margin: 16px 0 8px 0;
+      border-bottom: 1px dashed #444;
+      padding-bottom: 4px;
+    }
+    .control-group {
+      margin-bottom: 12px;
+    }
+    .control-group label {
+      display: block;
+      font-size: 11px;
+      color: #aaaaaa;
+      margin-bottom: 4px;
+    }
+    .row {
+      display: flex;
+      gap: 8px;
+    }
+    input[type="number"], select, textarea {
+      width: 100%;
+      background: #3c3c3c;
+      border: 1px solid #555;
+      color: #fff;
+      padding: 6px;
+      border-radius: 4px;
+      font-size: 12px;
+    }
+    input[type="range"] {
+      width: 100%;
+      accent-color: #3b99fc;
+    }
+    .checkbox-container {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+      margin-top: 8px;
+    }
+    button {
+      background: #3b99fc;
+      color: white;
+      border: none;
+      padding: 8px 12px;
+      border-radius: 4px;
+      cursor: pointer;
+      font-weight: bold;
+      font-size: 12px;
+      width: 100%;
+      transition: background 0.2s;
+    }
+    button:hover {
+      background: #2280e2;
+    }
+    .btn-danger {
+      background: #cf222e;
+      margin-top: 16px;
+    }
+    .btn-danger:hover {
+      background: #b61c25;
+    }
+    textarea {
+      height: 100px;
+      resize: vertical;
+      font-family: monospace;
+      font-size: 11px;
+    }
+    #file-input {
+      display: none;
+    }
+    .upload-btn {
+      display: inline-block;
+      background: #2ea44f;
+      color: white;
+      padding: 8px 12px;
+      border-radius: 4px;
+      cursor: pointer;
+      font-weight: bold;
+      font-size: 12px;
+      text-align: center;
+      width: 100%;
+      margin-bottom: 8px;
+    }
+    .upload-btn:hover {
+      background: #2c974b;
+    }
+  </style>
+
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+        "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+
+  <div id="sidebar">
+    <div class="section">
+      <h3>1. Upload Models</h3>
+      <label for="file-input" class="upload-btn">Choose 3D Files (.gltf, .glb, .obj, .stl)</label>
+      <input type="file" id="file-input" accept=".gltf,.glb,.obj,.stl" multiple />
+      <span style="font-size: 11px; color: #888;">Supports OBJ, GLTF/GLB, and STL formats.</span>
+    </div>
+
+    <div class="section">
+      <h3>2. Model Settings</h3>
+      <div class="control-group">
+        <label>Selected Model</label>
+        <select id="model-select">
+          <option value="">-- No models loaded --</option>
+        </select>
+      </div>
+      
+      <div id="model-controls-group" style="display: none;">
+        
+        <h4>Transformations</h4>
+        <div class="control-group">
+          <label>Position (X, Y, Z)</label>
+          <div class="row">
+            <input type="number" step="0.1" id="m-posX" value="0">
+            <input type="number" step="0.1" id="m-posY" value="0">
+            <input type="number" step="0.1" id="m-posZ" value="0">
+          </div>
+        </div>
+
+        <div class="control-group">
+          <label>Rotation Degrees (X, Y, Z)</label>
+          <div class="row">
+            <input type="number" step="5" id="m-rotX" value="0">
+            <input type="number" step="5" id="m-rotY" value="0">
+            <input type="number" step="5" id="m-rotZ" value="0">
+          </div>
+        </div>
+
+        <div class="control-group">
+          <label>Scale (X, Y, Z)</label>
+          <div class="row">
+            <input type="number" step="0.1" id="m-scaleX" value="1">
+            <input type="number" step="0.1" id="m-scaleY" value="1">
+            <input type="number" step="0.1" id="m-scaleZ" value="1">
+          </div>
+        </div>
+
+        <div class="checkbox-container">
+          <input type="checkbox" id="m-mirror">
+          <label for="m-mirror">Mirror X-Axis</label>
+        </div>
+
+        <h4>Shading & Translucency</h4>
+        <div class="control-group">
+          <label>Material Preset</label>
+          <select id="m-material">
+            <option value="physical">1. Physical (Advanced Skin/Glass)</option>
+            <option value="standard">2. Standard (Realistic Lit)</option>
+            <option value="normal">3. Normal Map (Diagnostic)</option>
+            <option value="basic">4. Basic (Flat/Unlit)</option>
+            <option value="phong">5. Phong (Classic Specular)</option>
+            <option value="lambert">6. Lambert (Matte/Chalky)</option>
+            <option value="toon">7. Toon (Cel Shaded/Comic)</option>
+            <option value="gold">8. Gold (Metallic Polished)</option>
+            <option value="clay">9. Clay (Rough Terracotta)</option>
+            <option value="neon">10. Neon (Self-Emissive Red)</option>
+            <option value="wireframe">11. Wireframe (Retro)</option>
+          </select>
+        </div>
+
+        <div class="control-group">
+          <label>Transmission (Refractive glass effect - Physical only)</label>
+          <input type="range" id="m-transmission" min="0" max="1" step="0.01" value="0">
+        </div>
+
+        <div class="control-group">
+          <label>Thickness (Physical only)</label>
+          <input type="range" id="m-thickness" min="0" max="10" step="0.1" value="0">
+        </div>
+
+        <div class="control-group">
+          <label>Index of Refraction (IOR - Physical only)</label>
+          <input type="range" id="m-ior" min="1.0" max="2.3" step="0.01" value="1.5">
+        </div>
+
+        <div class="control-group">
+          <label>Base Opacity (Alpha blend)</label>
+          <input type="range" id="m-opacity" min="0" max="1" step="0.01" value="1">
+        </div>
+
+        <h4>Depth Sorting & Render Layering</h4>
+        
+        <div class="control-group">
+          <label>Render Order (Draw sequence)</label>
+          <input type="number" id="m-renderOrder" value="0" step="1">
+          <span style="font-size: 10px; color: #888;">Low numbers (e.g., 1) render first/behind. High numbers (e.g., 2) render on top.</span>
+        </div>
+
+        <div class="checkbox-container">
+          <input type="checkbox" id="m-depthWrite" checked>
+          <label for="m-depthWrite">Depth Write (Uncheck for skin shells)</label>
+        </div>
+
+        <div class="control-group" style="margin-top: 10px;">
+          <label>Visible Sides</label>
+          <select id="m-side">
+            <option value="double">Double Sided (Inside + Outside)</option>
+            <option value="front">Front Sided Only</option>
+            <option value="back">Back Sided Only</option>
+          </select>
+        </div>
+
+        <button id="delete-btn" class="btn-danger">Delete Selected Model</button>
+      </div>
+    </div>
+
+    <div class="section">
+      <h3>3. Camera & Scene</h3>
+      <div class="control-group">
+        <label>Camera Position (X, Y, Z)</label>
+        <div class="row">
+          <input type="number" step="0.5" id="c-posX" value="0">
+          <input type="number" step="0.5" id="c-posY" value="5">
+          <input type="number" step="0.5" id="c-posZ" value="10">
+        </div>
+      </div>
+
+      <div class="checkbox-container">
+        <input type="checkbox" id="c-orbit-enable">
+        <label for="c-orbit-enable"><strong>Orbit Camera (XZ Origo)</strong></label>
+      </div>
+
+      <div class="control-group" style="margin-top: 8px;">
+        <label>Orbit Speed</label>
+        <input type="range" id="c-orbit-speed" min="-2" max="2" step="0.1" value="0.5">
+      </div>
+
+      <div class="checkbox-container">
+        <input type="checkbox" id="grid-helper" checked>
+        <label for="grid-helper">Show Grid & Axes</label>
+      </div>
+    </div>
+
+    <div class="section" style="border-bottom: none; margin-top: auto;">
+      <h3>4. Configuration Config</h3>
+      <button id="export-btn" style="margin-bottom: 8px;">Generate Settings JSON</button>
+      <textarea id="config-json" placeholder="Paste settings JSON here and click Import Settings..."></textarea>
+      <button id="import-btn" style="background-color: #555; margin-top: 8px;">Import Settings</button>
+    </div>
+  </div>
+
+  <div id="viewport"></div>
+
+  <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+    import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+    import { OBJLoader } from 'three/addons/loaders/OBJLoader.js';
+    import { STLLoader } from 'three/addons/loaders/STLLoader.js';
+
+    // --- State ---
+    let scene, camera, renderer, controls;
+    let gridHelper, axesHelper;
+    const loadedModels = [];
+    let activeModel = null;
+    
+    let orbitEnabled = false;
+    let orbitSpeed = 0.5;
+    const clock = new THREE.Clock();
+
+    function init() {
+      const container = document.getElementById('viewport');
+      
+      // Scene
+      scene = new THREE.Scene();
+      scene.background = new THREE.Color(0x111112);
+
+      // Camera
+      camera = new THREE.PerspectiveCamera(45, container.clientWidth / container.clientHeight, 0.1, 1000);
+      camera.position.set(0, 5, 10);
+
+      // Renderer
+      renderer = new THREE.WebGLRenderer({ antialias: true });
+      renderer.setSize(container.clientWidth, container.clientHeight);
+      renderer.shadowMap.enabled = true;
+      container.appendChild(renderer.domElement);
+
+      // Controls
+      controls = new OrbitControls(camera, renderer.domElement);
+      controls.enableDamping = true;
+      controls.dampingFactor = 0.05;
+      controls.addEventListener('change', () => {
+        if (!orbitEnabled) updateCameraUIFromScene();
+      });
+
+      // Ambient Light
+      const ambientLight = new THREE.AmbientLight(0xffffff, 0.4);
+      scene.add(ambientLight);
+
+      // Key light
+      const keyLight = new THREE.DirectionalLight(0xffffff, 0.8);
+      keyLight.position.set(10, 20, 15);
+      scene.add(keyLight);
+
+      // Rim light (for emphasizing transparent edges/glass outer shells)
+      const rimLight = new THREE.DirectionalLight(0x3b99fc, 1.2);
+      rimLight.position.set(-10, 5, -15);
+      scene.add(rimLight);
+
+      // Helpers
+      gridHelper = new THREE.GridHelper(20, 20, 0x444444, 0x222222);
+      axesHelper = new THREE.AxesHelper(5);
+      scene.add(gridHelper);
+      scene.add(axesHelper);
+
+      window.addEventListener('resize', onWindowResize);
+      setupUIEventListeners();
+      animate();
+    }
+
+    function animate() {
+      requestAnimationFrame(animate);
+      const delta = clock.getDelta();
+      
+      if (orbitEnabled) {
+        // Keeps horizontal distance strictly locked relative to Origo
+        const radius = Math.sqrt(camera.position.x * camera.position.x + camera.position.z * camera.position.z);
+        let theta = Math.atan2(camera.position.x, camera.position.z);
+        theta += orbitSpeed * delta;
+        
+        camera.position.x = radius * Math.sin(theta);
+        camera.position.z = radius * Math.cos(theta);
+
+        updateCameraUIFromScene();
+      }
+
+      controls.update();
+      renderer.render(scene, camera);
+    }
+
+    function onWindowResize() {
+      const container = document.getElementById('viewport');
+      camera.aspect = container.clientWidth / container.clientHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(container.clientWidth, container.clientHeight);
+    }
+
+    // --- UI Sync Helpers ---
+
+    function updateCameraUIFromScene() {
+      document.getElementById('c-posX').value = camera.position.x.toFixed(2);
+      document.getElementById('c-posY').value = camera.position.y.toFixed(2);
+      document.getElementById('c-posZ').value = camera.position.z.toFixed(2);
+    }
+
+    function applyCameraFromUI() {
+      camera.position.set(
+        parseFloat(document.getElementById('c-posX').value) || 0,
+        parseFloat(document.getElementById('c-posY').value) || 0,
+        parseFloat(document.getElementById('c-posZ').value) || 0
+      );
+      controls.update();
+    }
+
+    function updateModelUI() {
+      const group = document.getElementById('model-controls-group');
+      if (!activeModel) {
+        group.style.display = 'none';
+        return;
+      }
+      group.style.display = 'block';
+
+      const obj = activeModel.object;
+
+      // Transforms
+      document.getElementById('m-posX').value = obj.position.x;
+      document.getElementById('m-posY').value = obj.position.y;
+      document.getElementById('m-posZ').value = obj.position.z;
+
+      document.getElementById('m-rotX').value = Math.round(THREE.MathUtils.radToDeg(obj.rotation.x));
+      document.getElementById('m-rotY').value = Math.round(THREE.MathUtils.radToDeg(obj.rotation.y));
+      document.getElementById('m-rotZ').value = Math.round(THREE.MathUtils.radToDeg(obj.rotation.z));
+
+      document.getElementById('m-scaleX').value = Math.abs(obj.scale.x);
+      document.getElementById('m-scaleY').value = obj.scale.y;
+      document.getElementById('m-scaleZ').value = obj.scale.z;
+
+      document.getElementById('m-mirror').checked = obj.scale.x < 0;
+      document.getElementById('m-material').value = activeModel.materialType || 'physical';
+      document.getElementById('m-renderOrder').value = obj.renderOrder || 0;
+
+      // Pull translucent values from first child mesh
+      let opacityValue = 1;
+      let transmissionValue = 0;
+      let thicknessValue = 0;
+      let iorValue = 1.5;
+      let depthWriteValue = true;
+      let sideValue = 'double';
+
+      obj.traverse(child => {
+        if (child.isMesh && child.material) {
+          const mat = Array.isArray(child.material) ? child.material[0] : child.material;
+          if (mat.opacity !== undefined) opacityValue = mat.opacity;
+          if (mat.transmission !== undefined) transmissionValue = mat.transmission;
+          if (mat.thickness !== undefined) thicknessValue = mat.thickness;
+          if (mat.ior !== undefined) iorValue = mat.ior;
+          if (mat.depthWrite !== undefined) depthWriteValue = mat.depthWrite;
+          
+          if (mat.side === THREE.FrontSide) sideValue = 'front';
+          else if (mat.side === THREE.BackSide) sideValue = 'back';
+          else sideValue = 'double';
+        }
+      });
+
+      document.getElementById('m-opacity').value = opacityValue;
+      document.getElementById('m-transmission').value = transmissionValue;
+      document.getElementById('m-thickness').value = thicknessValue;
+      document.getElementById('m-ior').value = iorValue;
+      document.getElementById('m-depthWrite').checked = depthWriteValue;
+      document.getElementById('m-side').value = sideValue;
+    }
+
+    // --- Material Generator ---
+    function getMaterialInstance(type, oldColor) {
+      const color = oldColor || new THREE.Color(0xcccccc);
+      let mat;
+
+      switch(type) {
+        case 'standard':
+          mat = new THREE.MeshStandardMaterial({ color: color, metalness: 0.1, roughness: 0.5 });
+          break;
+        case 'normal':
+          mat = new THREE.MeshNormalMaterial();
+          break;
+        case 'basic':
+          mat = new THREE.MeshBasicMaterial({ color: color });
+          break;
+        case 'phong':
+          mat = new THREE.MeshPhongMaterial({ color: color, specular: 0x666666, shininess: 30 });
+          break;
+        case 'lambert':
+          mat = new THREE.MeshLambertMaterial({ color: color });
+          break;
+        case 'toon':
+          mat = new THREE.MeshToonMaterial({ color: color });
+          break;
+        case 'gold':
+          mat = new THREE.MeshStandardMaterial({ color: 0xffd700, metalness: 0.9, roughness: 0.15 });
+          break;
+        case 'clay':
+          mat = new THREE.MeshStandardMaterial({ color: 0x9c6644, roughness: 0.95, metalness: 0.05 });
+          break;
+        case 'neon':
+          mat = new THREE.MeshStandardMaterial({ color: 0x111111, emissive: 0xff3333, emissiveIntensity: 2.0 });
+          break;
+        case 'wireframe':
+          mat = new THREE.MeshBasicMaterial({ color: color, wireframe: true });
+          break;
+        case 'physical':
+        default:
+          mat = new THREE.MeshPhysicalMaterial({ color: color, roughness: 0.15, metalness: 0.05 });
+          break;
+      }
+      return mat;
+    }
+
+    function applyModelTransforms() {
+      if (!activeModel) return;
+
+      const obj = activeModel.object;
+
+      // Position & Rotation & Scale
+      obj.position.set(
+        parseFloat(document.getElementById('m-posX').value) || 0,
+        parseFloat(document.getElementById('m-posY').value) || 0,
+        parseFloat(document.getElementById('m-posZ').value) || 0
+      );
+
+      obj.rotation.set(
+        THREE.MathUtils.degToRad(parseFloat(document.getElementById('m-rotX').value) || 0),
+        THREE.MathUtils.degToRad(parseFloat(document.getElementById('m-rotY').value) || 0),
+        THREE.MathUtils.degToRad(parseFloat(document.getElementById('m-rotZ').value) || 0)
+      );
+
+      const baseScaleX = parseFloat(document.getElementById('m-scaleX').value) || 1;
+      const scaleY = parseFloat(document.getElementById('m-scaleY').value) || 1;
+      const scaleZ = parseFloat(document.getElementById('m-scaleZ').value) || 1;
+      const mirror = document.getElementById('m-mirror').checked;
+      obj.scale.set(mirror ? -baseScaleX : baseScaleX, scaleY, scaleZ);
+
+      // Depth Layer Setup
+      const renderOrderVal = parseInt(document.getElementById('m-renderOrder').value) || 0;
+      obj.renderOrder = renderOrderVal;
+
+      // Materials Properties Setup
+      const materialSelection = document.getElementById('m-material').value;
+      activeModel.materialType = materialSelection;
+
+      const opacity = parseFloat(document.getElementById('m-opacity').value);
+      const transmission = parseFloat(document.getElementById('m-transmission').value);
+      const thickness = parseFloat(document.getElementById('m-thickness').value);
+      const ior = parseFloat(document.getElementById('m-ior').value);
+      const depthWrite = document.getElementById('m-depthWrite').checked;
+      const sideInput = document.getElementById('m-side').value;
+
+      let chosenSide = THREE.DoubleSide;
+      if (sideInput === 'front') chosenSide = THREE.FrontSide;
+      if (sideInput === 'back') chosenSide = THREE.BackSide;
+
+      obj.traverse(child => {
+        if (child.isMesh) {
+          obj.renderOrder = renderOrderVal; // Set children to match group
+          child.renderOrder = renderOrderVal;
+
+          if (child.material) {
+            const oldMats = Array.isArray(child.material) ? child.material : [child.material];
+            const newMats = oldMats.map(oldMat => {
+              // Get base material shell
+              let nextMat = oldMat;
+              if (nextMat.type !== getMaterialInstance(materialSelection).type) {
+                nextMat = getMaterialInstance(materialSelection, oldMat.color);
+              }
+
+              // Apply universal variables
+              nextMat.transparent = (opacity < 1.0 || transmission > 0);
+              nextMat.opacity = opacity;
+              nextMat.depthWrite = depthWrite;
+              nextMat.side = chosenSide;
+
+              // Apply physical-specific variables
+              if (nextMat.isMeshPhysicalMaterial) {
+                nextMat.transmission = transmission;
+                nextMat.thickness = thickness;
+                nextMat.ior = ior;
+              }
+
+              nextMat.needsUpdate = true;
+              return nextMat;
+            });
+
+            child.material = Array.isArray(child.material) ? newMats : newMats[0];
+          }
+        }
+      });
+    }
+
+    // --- Upload ---
+
+    function handleFileUpload(event) {
+      const files = event.target.files;
+      for (let i = 0; i < files.length; i++) {
+        const file = files[i];
+        const extension = file.name.split('.').pop().toLowerCase();
+        const fileURL = URL.createObjectURL(file);
+
+        if (extension === 'gltf' || extension === 'glb') {
+          const loader = new GLTFLoader();
+          loader.load(fileURL, (gltf) => {
+            addModelToScene(gltf.scene, file.name, 'gltf');
+          }, undefined, (err) => console.error(err));
+        } else if (extension === 'obj') {
+          const loader = new OBJLoader();
+          loader.load(fileURL, (obj) => {
+            addModelToScene(obj, file.name, 'obj');
+          }, undefined, (err) => console.error(err));
+        } else if (extension === 'stl') {
+          const loader = new STLLoader();
+          loader.load(fileURL, (geometry) => {
+            const material = new THREE.MeshStandardMaterial({ color: 0x909090 });
+            const mesh = new THREE.Mesh(geometry, material);
+            addModelToScene(mesh, file.name, 'stl');
+          }, undefined, (err) => console.error(err));
+        } else {
+          alert('Unsupported file format: ' + extension);
+        }
+      }
+    }
+
+    function addModelToScene(object, filename, fileType) {
+      const id = 'model_' + Date.now() + '_' + Math.floor(Math.random() * 1000);
+      scene.add(object);
+
+      const entry = {
+        id: id,
+        name: filename,
+        fileType: fileType,
+        object: object,
+        materialType: 'physical'
+      };
+
+      loadedModels.push(entry);
+      updateModelDropdown();
+      
+      document.getElementById('model-select').value = id;
+      activeModel = entry;
+      updateModelUI();
+      applyModelTransforms();
+    }
+
+    function deleteActiveModel() {
+      if (!activeModel) return;
+
+      scene.remove(activeModel.object);
+
+      activeModel.object.traverse(child => {
+        if (child.isMesh) {
+          if (child.geometry) child.geometry.dispose();
+          if (child.material) {
+            const materials = Array.isArray(child.material) ? child.material : [child.material];
+            materials.forEach(m => m.dispose());
+          }
+        }
+      });
+
+      const index = loadedModels.findIndex(m => m.id === activeModel.id);
+      if (index > -1) loadedModels.splice(index, 1);
+
+      activeModel = null;
+      updateModelDropdown();
+      updateModelUI();
+    }
+
+    function updateModelDropdown() {
+      const select = document.getElementById('model-select');
+      select.innerHTML = '';
+      
+      if (loadedModels.length === 0) {
+        select.innerHTML = '<option value="">-- No models loaded --</option>';
+        return;
+      }
+
+      loadedModels.forEach(m => {
+        const option = document.createElement('option');
+        option.value = m.id;
+        option.textContent = m.name;
+        select.appendChild(option);
+      });
+    }
+
+    // --- Configuration System ---
+
+    function exportConfig() {
+      const config = {
+        camera: {
+          position: { x: camera.position.x, y: camera.position.y, z: camera.position.z }
+        },
+        models: loadedModels.map(m => {
+          let opacity = 1;
+          let transmission = 0;
+          let thickness = 0;
+          let ior = 1.5;
+          let depthWrite = true;
+          let side = 'double';
+
+          m.object.traverse(child => {
+            if (child.isMesh && child.material) {
+              const mat = Array.isArray(child.material) ? child.material[0] : child.material;
+              if (mat.opacity !== undefined) opacity = mat.opacity;
+              if (mat.transmission !== undefined) transmission = mat.transmission;
+              if (mat.thickness !== undefined) thickness = mat.thickness;
+              if (mat.ior !== undefined) ior = mat.ior;
+              if (mat.depthWrite !== undefined) depthWrite = mat.depthWrite;
+              
+              if (mat.side === THREE.FrontSide) side = 'front';
+              else if (mat.side === THREE.BackSide) side = 'back';
+              else side = 'double';
+            }
+          });
+
+          return {
+            filename: m.name,
+            position: { x: m.object.position.x, y: m.object.position.y, z: m.object.position.z },
+            rotation: { x: m.object.rotation.x, y: m.object.rotation.y, z: m.object.rotation.z },
+            scale: { x: m.object.scale.x, y: m.object.scale.y, z: m.object.scale.z },
+            materialType: m.materialType || 'physical',
+            opacity: opacity,
+            transmission: transmission,
+            thickness: thickness,
+            ior: ior,
+            renderOrder: m.object.renderOrder || 0,
+            depthWrite: depthWrite,
+            side: side
+          };
+        })
+      };
+
+      document.getElementById('config-json').value = JSON.stringify(config, null, 2);
+    }
+
+    function importConfig() {
+      const jsonText = document.getElementById('config-json').value;
+      if (!jsonText) return alert("Please paste a JSON configuration first.");
+
+      try {
+        const config = JSON.parse(jsonText);
+
+        if (config.camera && config.camera.position) {
+          camera.position.set(config.camera.position.x, config.camera.position.y, config.camera.position.z);
+          controls.update();
+          updateCameraUIFromScene();
+        }
+
+        if (config.models && Array.isArray(config.models)) {
+          config.models.forEach((modelConf, index) => {
+            const targetModel = loadedModels[index];
+            if (targetModel) {
+              const obj = targetModel.object;
+              
+              if (modelConf.position) obj.position.set(modelConf.position.x, modelConf.position.y, modelConf.position.z);
+              if (modelConf.rotation) obj.rotation.set(modelConf.rotation.x, modelConf.rotation.y, modelConf.rotation.z);
+              if (modelConf.scale) obj.scale.set(modelConf.scale.x, modelConf.scale.y, modelConf.scale.z);
+              
+              const renderOrder = modelConf.renderOrder !== undefined ? modelConf.renderOrder : 0;
+              obj.renderOrder = renderOrder;
+
+              if (modelConf.materialType) targetModel.materialType = modelConf.materialType;
+
+              const opacity = modelConf.opacity !== undefined ? modelConf.opacity : 1.0;
+              const transmission = modelConf.transmission !== undefined ? modelConf.transmission : 0.0;
+              const thickness = modelConf.thickness !== undefined ? modelConf.thickness : 0.0;
+              const ior = modelConf.ior !== undefined ? modelConf.ior : 1.5;
+              const depthWrite = modelConf.depthWrite !== undefined ? modelConf.depthWrite : true;
+              
+              let chosenSide = THREE.DoubleSide;
+              if (modelConf.side === 'front') chosenSide = THREE.FrontSide;
+              if (modelConf.side === 'back') chosenSide = THREE.BackSide;
+
+              obj.traverse(child => {
+                if (child.isMesh) {
+                  child.renderOrder = renderOrder;
+                  if (child.material) {
+                    const oldMats = Array.isArray(child.material) ? child.material : [child.material];
+                    const newMats = oldMats.map(oldMat => {
+                      let nextMat = getMaterialInstance(targetModel.materialType, oldMat.color);
+                      
+                      nextMat.transparent = (opacity < 1.0 || transmission > 0);
+                      nextMat.opacity = opacity;
+                      nextMat.depthWrite = depthWrite;
+                      nextMat.side = chosenSide;
+
+                      if (nextMat.isMeshPhysicalMaterial) {
+                        nextMat.transmission = transmission;
+                        nextMat.thickness = thickness;
+                        nextMat.ior = ior;
+                      }
+                      return nextMat;
+                    });
+                    child.material = Array.isArray(child.material) ? newMats : newMats[0];
+                  }
+                }
+              });
+            }
+          });
+          updateModelUI();
+        }
+        alert("Configuration imported successfully!");
+      } catch (e) {
+        alert("Error parsing config JSON.");
+        console.error(e);
+      }
+    }
+
+    // --- UI Event Bindings ---
+
+    function setupUIEventListeners() {
+      document.getElementById('file-input').addEventListener('change', handleFileUpload);
+
+      document.getElementById('model-select').addEventListener('change', (e) => {
+        const selectedId = e.target.value;
+        activeModel = loadedModels.find(m => m.id === selectedId) || null;
+        updateModelUI();
+      });
+
+      const modelInputs = [
+        'm-posX', 'm-posY', 'm-posZ', 
+        'm-rotX', 'm-rotY', 'm-rotZ', 
+        'm-scaleX', 'm-scaleY', 'm-scaleZ', 
+        'm-opacity', 'm-mirror', 'm-material',
+        'm-transmission', 'm-thickness', 'm-ior',
+        'm-renderOrder', 'm-depthWrite', 'm-side'
+      ];
+      modelInputs.forEach(id => {
+        document.getElementById(id).addEventListener('input', applyModelTransforms);
+      });
+
+      document.getElementById('delete-btn').addEventListener('click', deleteActiveModel);
+
+      const cameraInputs = ['c-posX', 'c-posY', 'c-posZ'];
+      cameraInputs.forEach(id => {
+        document.getElementById(id).addEventListener('input', applyCameraFromUI);
+      });
+
+      document.getElementById('c-orbit-enable').addEventListener('change', (e) => {
+        orbitEnabled = e.target.checked;
+      });
+      document.getElementById('c-orbit-speed').addEventListener('input', (e) => {
+        orbitSpeed = parseFloat(e.target.value);
+      });
+
+      document.getElementById('grid-helper').addEventListener('change', (e) => {
+        gridHelper.visible = e.target.checked;
+        axesHelper.visible = e.target.checked;
+      });
+
+      document.getElementById('export-btn').addEventListener('click', exportConfig);
+      document.getElementById('import-btn').addEventListener('click', importConfig);
+    }
+
+    window.onload = init;
+  </script>
+</body>
+</html>
